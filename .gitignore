@@ -2,3 +2,23 @@
 *.json
 __pycache__/
 .env
+
+@"
+hadith/
+Itqan/
+raw_pdfs/
+extracted_images/
+ocr_text/
+hadith_clean/
+hadith-api/
+isnad/
+isnad-datasets/
+isnady-data/
+venv/
+__pycache__/
+*.json
+*.zip
+*.csv
+*.txt
+.env
+"@ | Out-File -FilePath D:\HadithGraph\.gitignore -Encoding utf8
