@@ -5,3 +5,5 @@ archive.zip
 raw_pdfs/
 extracted_images/
 .env
+hadith_clean/hadith_parallel.jsonl
+hadith_clean/hadith_unified.jsonl
