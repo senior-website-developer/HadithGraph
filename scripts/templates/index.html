@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HadithGraph — Hadith Reader, Rawi Tree &amp; Book Studio</title>
+  <style>
+    :root {
+      --bg: #0b1116;
+      --surface: #121a22;
+      --surface-2: #18232d;
+      --border: #263544;
+      --text: #e6edf3;
+      --muted: #93a4b5;
+      --accent: #10b981;
+      --accent-hover: #059669;
+      --amber: #f59e0b;
+      --danger: #ef4444;
+      --info: #38bdf8;
+      --gray: #64748b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(180deg, #101920 0%, #0b1116 100%);
+      padding: 16px 24px 0;
+    }
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+    }
+    .brand h1 { margin: 0; font-size: 1.25rem; font-weight: 700; }
+    .brand p { margin: 2px 0 0; color: var(--muted); font-size: 0.84rem; }
+    .status-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+    .dot.ok { background: var(--accent); }
+    .dot.err { background: var(--danger); }
+
+    .nav-tabs {
+      display: flex;
+      gap: 6px;
+      margin-top: 4px;
+    }
+    .tab-btn {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid transparent;
+      border-bottom: none;
+      border-radius: 10px 10px 0 0;
+      padding: 9px 16px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--bg);
+      color: var(--text);
+      border-color: var(--border);
+      border-bottom: 2px solid var(--accent);
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 20px 24px 48px;
+    }
+    .grid-upload {
+      display: grid;
+      grid-template-columns: 420px 1fr;
+      gap: 20px;
+    }
+    .grid-explorer {
+      display: grid;
+      grid-template-columns: 1fr 390px;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 1020px) {
+      .grid-upload, .grid-explorer { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 1rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .toolbar input[type="text"],
+    .toolbar select {
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.86rem;
+    }
+    .toolbar input[type="text"] { flex: 1; min-width: 200px; }
+
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: 10px;
+      padding: 22px 14px;
+      text-align: center;
+      cursor: pointer;
+      background: rgba(255, 255, 255, 0.015);
+      margin-bottom: 14px;
+    }
+    .dropzone.dragover {
+      border-color: var(--accent);
+      background: rgba(16, 185, 129, 0.08);
+    }
+    .dropzone strong { display: block; font-size: 0.92rem; }
+    .dropzone span { font-size: 0.8rem; color: var(--muted); }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
+    .field input[type="text"],
+    .field input[type="number"],
+    .field select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.88rem;
+    }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+      cursor: pointer;
+    }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    button {
+      border: 0;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: #052e20; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); color: #fff; }
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover:not(:disabled) { background: #202e3b; }
+    .btn-sm { padding: 5px 10px; font-size: 0.77rem; }
+    .notice { margin-top: 10px; font-size: 0.82rem; color: var(--info); min-height: 1.2em; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--info);
+    }
+    .badge.green, .badge.ok { background: rgba(16, 185, 129, 0.16); color: #34d399; }
+    .badge.amber { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
+    .badge.red, .badge.err { background: rgba(239, 68, 68, 0.18); color: #f87171; }
+    .badge.gray { background: rgba(100, 116, 139, 0.22); color: #cbd5e1; }
+
+    /* Hadith cards */
+    .hadith-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--gray);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    .hadith-card.green { border-left-color: var(--accent); }
+    .hadith-card.amber { border-left-color: var(--amber); }
+    .hadith-card.red { border-left-color: var(--danger); }
+
+    .hadith-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .hadith-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .matn-ar {
+      font-size: 1.32rem;
+      line-height: 2.0;
+      padding: 12px 14px;
+      background: #0d141b;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 10px;
+      direction: rtl;
+      text-align: right;
+    }
+    .matn-en {
+      font-size: 0.98rem;
+      color: #e2e8f0;
+      margin-bottom: 8px;
+    }
+    .matn-ur {
+      font-size: 1.05rem;
+      line-height: 1.85;
+      color: #cbd5e1;
+      direction: rtl;
+      text-align: right;
+      padding-top: 6px;
+      border-top: 1px dashed var(--border);
+    }
+    .grade-reason-box {
+      margin-top: 10px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    /* Visual Isnad Tree */
+    .isnad-section {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .isnad-title {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .tree-chain {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding-left: 6px;
+    }
+    .tree-step {
+      display: flex;
+      align-items: stretch;
+      gap: 10px;
+    }
+    .tree-rail {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 22px;
+      flex-shrink: 0;
+    }
+    .tree-node-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      margin-top: 12px;
+      border: 2px solid var(--bg);
+    }
+    .tree-node-dot.green { background: var(--accent); }
+    .tree-node-dot.amber { background: var(--amber); }
+    .tree-node-dot.red { background: var(--danger); }
+    .tree-node-dot.gray { background: var(--gray); }
+    .tree-line {
+      width: 2px;
+      flex: 1;
+      background: var(--border);
+      margin-top: 3px;
+    }
+    .rawi-node {
+      flex: 1;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--gray);
+      border-radius: 8px;
+      padding: 8px 12px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      transition: border-color 0.15s ease, transform 0.1s ease;
+    }
+    .rawi-node:hover { border-color: var(--info); transform: translateX(2px); }
+    .rawi-node.active { outline: 2px solid var(--info); }
+    .rawi-node.green { border-left-color: var(--accent); }
+    .rawi-node.amber { border-left-color: var(--amber); }
+    .rawi-node.red { border-left-color: var(--danger); }
+    .rawi-node .r-name { font-weight: 600; font-size: 0.88rem; }
+    .rawi-node .r-sub { font-size: 0.76rem; color: var(--muted); }
+
+    .reason-alert {
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      margin: 10px 0 14px;
+      font-size: 0.85rem;
+    }
+    .reason-alert.green { background: rgba(16, 185, 129, 0.1); border-color: rgba(16, 185, 129, 0.4); }
+    .reason-alert.amber { background: rgba(245, 158, 11, 0.1); border-color: rgba(245, 158, 11, 0.4); }
+    .reason-alert.red { background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.45); }
+    .reason-alert.gray { background: rgba(100, 116, 139, 0.12); border-color: rgba(100, 116, 139, 0.4); }
+
+    .list-item {
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      border-radius: 8px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .list-item.clickable { cursor: pointer; }
+    .list-item.clickable:hover { border-color: var(--info); }
+    .list-item .meta { font-size: 0.77rem; color: var(--muted); }
+    .progress-wrap {
+      width: 100%;
+      height: 7px;
+      background: #0d141a;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+    .progress-bar { height: 100%; background: var(--accent); transition: width 0.25s ease; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    th { color: var(--muted); font-weight: 600; font-size: 0.78rem; }
+    .page-card {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .page-grid { display: grid; grid-template-columns: 240px 1fr; gap: 14px; }
+    @media (max-width: 720px) { .page-grid { grid-template-columns: 1fr; } }
+    .page-thumb {
+      width: 100%;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #090e12;
+      max-height: 320px;
+      object-fit: contain;
+    }
+    .text-block {
+      background: #0d141b;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 0.88rem;
+      white-space: pre-wrap;
+      margin-bottom: 8px;
+      max-height: 210px;
+      overflow-y: auto;
+    }
+    .text-label {
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-bottom: 3px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .empty { color: var(--muted); font-size: 0.84rem; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-top">
+      <div class="brand">
+        <h1>HadithGraph — Hadith Reader, Isnad Tree &amp; Book Studio</h1>
+        <p>Clean Matn Reading • Color-Coded Rawi Trees • Whole-Book Neo4j Storage</p>
+      </div>
+      <div class="status-strip">
+        <span class="pill"><span class="dot" id="gpuDot"></span><span id="gpuLabel">Checking GPU...</span></span>
+        <span class="pill"><span class="dot" id="tessDot"></span><span id="tessLabel">Tesseract...</span></span>
+        <span class="pill"><span class="dot" id="neoDot"></span><span id="neoLabel">Neo4j...</span></span>
+      </div>
+    </div>
+    <div class="nav-tabs">
+      <button class="tab-btn active" id="tabExplorerBtn" type="button">Hadith &amp; Rawi Tree Explorer</button>
+      <button class="tab-btn" id="tabBooksBtn" type="button">Upload &amp; OCR Books</button>
+    </div>
+  </header>
+
+  <!-- TAB 1: HADITH & RAWI TREE EXPLORER -->
+  <div class="container" id="explorerView">
+    <div class="card">
+      <div class="toolbar" style="margin-bottom: 8px;">
+        <input type="text" id="hadithSearch" placeholder="Search Hadith Arabic, English, Urdu, or Book..." />
+        <select id="gradeFilter">
+          <option value="">All Grades</option>
+          <option value="Sahih">Sahih (Green)</option>
+          <option value="Hasan">Hasan (Amber)</option>
+          <option value="Da'if">Da'if / Naqis (Red)</option>
+        </select>
+        <label class="checkbox-row" style="margin-bottom:0;">
+          <input type="checkbox" id="cleanReaderToggle" checked />
+          Clean Matn Mode (hide inline Sanad text)
+        </label>
+        <button class="btn-secondary btn-sm" type="button" id="seedDemoBtn">Load Multi-Grade Demo</button>
+        <button class="btn-secondary btn-sm" type="button" onclick="refreshExplorer()">Refresh</button>
+      </div>
+      <div id="activeFilterBar" class="hidden" style="display:flex;align-items:center;gap:8px;font-size:0.82rem;color:var(--info);">
+        <span id="activeFilterText"></span>
+        <button class="btn-secondary btn-sm" type="button" id="clearRawiFilterBtn">Clear Filter</button>
+      </div>
+    </div>
+
+    <div class="grid-explorer">
+      <section>
+        <div id="hadithList"><div class="card empty">Loading Hadiths from Neo4j...</div></div>
+      </section>
+
+      <aside>
+        <div class="card" id="rawiInspectorCard">
+          <h2>Rawi (Narrator) Inspector</h2>
+          <div id="rawiInspectorBody" class="empty">
+            Click any color-coded narrator in an Isnad tree (or in the directory below) to see why they received their grade and every Hadith they transmitted.
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>
+            All Rawis in Graph
+            <select id="rawiColorFilter" style="padding:4px 8px;border-radius:6px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);font-size:0.76rem;">
+              <option value="">All Colors</option>
+              <option value="green">Green (Thiqah)</option>
+              <option value="amber">Amber (Saduq)</option>
+              <option value="red">Red (Da'if / Naqis)</option>
+              <option value="gray">Unknown</option>
+            </select>
+          </h2>
+          <div id="rawiDirectory" class="empty">Loading Rawis...</div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- TAB 2: UPLOAD & OCR BOOKS -->
+  <div class="container hidden" id="booksView">
+    <div class="grid-upload">
+      <section>
+        <div class="card">
+          <h2>Upload &amp; Save Book to Neo4j</h2>
+          <form id="uploadForm">
+            <div class="dropzone" id="dropzone">
+              <strong id="fileChosen">Drop PDF book here or click to browse</strong>
+              <span>Saved to D:\HadithGraph\raw_pdfs and ingested as :Book + :BookPage nodes</span>
+              <input type="file" id="pdfInput" accept=".pdf,application/pdf" hidden />
+            </div>
+
+            <div class="field">
+              <label for="bookTitle">Book Title (optional — defaults to filename)</label>
+              <input type="text" id="bookTitle" placeholder="e.g. Sahih al-Bukhari Vol 1" />
+            </div>
+
+            <div class="field">
+              <label for="bookAuthor">Author / Compiler (optional)</label>
+              <input type="text" id="bookAuthor" placeholder="e.g. Imam al-Bukhari" />
+            </div>
+
+            <div class="row-2">
+              <div class="field">
+                <label for="ocrLang">OCR Language</label>
+                <select id="ocrLang">
+                  <option value="ara">Arabic (ara)</option>
+                  <option value="urd">Urdu (urd)</option>
+                  <option value="ara+urd">Arabic + Urdu (ara+urd)</option>
+                  <option value="eng">English (eng)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="targets">GPU Translation (NLLB-200)</label>
+                <select id="targets">
+                  <option value="eng">Translate to English</option>
+                  <option value="urd">Translate to Urdu</option>
+                  <option value="eng,urd">Translate to English + Urdu</option>
+                  <option value="none">OCR Only (No Translation)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="row-2">
+              <div class="field">
+                <label for="pagesSpec">Pages (e.g. all, 1-5, 1,3)</label>
+                <input type="text" id="pagesSpec" value="all" />
+              </div>
+              <div class="field">
+                <label for="dpiInput">Render DPI</label>
+                <input type="number" id="dpiInput" value="300" min="100" max="600" step="50" />
+              </div>
+            </div>
+
+            <label class="checkbox-row">
+              <input type="checkbox" id="useEmbedded" />
+              Use embedded PDF text when available (faster for digital PDFs)
+            </label>
+
+            <div class="btn-row">
+              <button type="submit" class="btn-primary" id="uploadIngestBtn">Upload &amp; Save to Neo4j</button>
+              <button type="button" class="btn-secondary" id="uploadOnlyBtn">Upload PDF Only</button>
+            </div>
+            <div class="notice" id="uploadNotice"></div>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>
+            PDFs in raw_pdfs
+            <button class="btn-secondary btn-sm" type="button" onclick="refreshAll()">Refresh</button>
+          </h2>
+          <div id="rawPdfsList" class="empty">Loading...</div>
+        </div>
+      </section>
+
+      <section>
+        <div class="card">
+          <h2>Processing Queue</h2>
+          <div id="jobsList" class="empty">No active jobs yet.</div>
+        </div>
+
+        <div class="card">
+          <h2>
+            Books in Neo4j Database
+            <span class="badge" id="labelSummary">Loading...</span>
+          </h2>
+          <div id="booksTableWrap" class="empty">Loading Neo4j books...</div>
+        </div>
+
+        <div class="card hidden" id="inspectorCard">
+          <h2>
+            <span id="inspectorTitle">Book Inspector</span>
+            <button class="btn-secondary btn-sm" type="button" onclick="closeInspector()">Close</button>
+          </h2>
+          <div id="inspectorBody"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const tabExplorerBtn = document.getElementById("tabExplorerBtn");
+    const tabBooksBtn = document.getElementById("tabBooksBtn");
+    const explorerView = document.getElementById("explorerView");
+    const booksView = document.getElementById("booksView");
+
+    tabExplorerBtn.addEventListener("click", () => switchTab("explorer"));
+    tabBooksBtn.addEventListener("click", () => switchTab("books"));
+
+    function switchTab(name) {
+      const isExplorer = name === "explorer";
+      tabExplorerBtn.classList.toggle("active", isExplorer);
+      tabBooksBtn.classList.toggle("active", !isExplorer);
+      explorerView.classList.toggle("hidden", !isExplorer);
+      booksView.classList.toggle("hidden", isExplorer);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // ---- EXPLORER STATE ----
+    let selectedRawiUid = "";
+    let allRawisCache = [];
+
+    document.getElementById("hadithSearch").addEventListener("input", () => refreshHadiths());
+    document.getElementById("gradeFilter").addEventListener("change", () => refreshHadiths());
+    document.getElementById("cleanReaderToggle").addEventListener("change", () => refreshHadiths());
+    document.getElementById("rawiColorFilter").addEventListener("change", () => refreshRawis());
+    document.getElementById("clearRawiFilterBtn").addEventListener("click", () => {
+      selectedRawiUid = "";
+      document.getElementById("activeFilterBar").classList.add("hidden");
+      refreshHadiths();
+    });
+
+    document.getElementById("seedDemoBtn").addEventListener("click", async () => {
+      const btn = document.getElementById("seedDemoBtn");
+      btn.disabled = true;
+      btn.textContent = "Loading...";
+      try {
+        const res = await fetch("/api/seed-demo", { method: "POST" });
+        if (res.ok) {
+          await refreshAll();
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Load Multi-Grade Demo";
+      }
+    });
+
+    async function refreshHadiths() {
+      const q = document.getElementById("hadithSearch").value.trim();
+      const grade = document.getElementById("gradeFilter").value;
+      const cleanMode = document.getElementById("cleanReaderToggle").checked;
+      const params = new URLSearchParams();
+      if (q) params.set("q", q);
+      if (grade) params.set("grade", grade);
+      if (selectedRawiUid) params.set("rawi_uid", selectedRawiUid);
+
+      const wrap = document.getElementById("hadithList");
+      const res = await fetch(`/api/hadiths?${params.toString()}`);
+      const data = await res.json();
+      if (data.error) {
+        wrap.innerHTML = `<div class="card empty">Neo4j error: ${escapeHtml(data.error)}</div>`;
+        return;
+      }
+      if (!data.hadiths.length) {
+        wrap.innerHTML = `<div class="card empty">No matching Hadiths found in Neo4j.</div>`;
+        return;
+      }
+
+      wrap.innerHTML = data.hadiths.map((h) => {
+        const topicsHtml = (h.topics || []).map((t) => `<span class="badge">${escapeHtml(t)}</span>`).join(" ");
+        const ayahHtml = (h.ayahs || []).map((a) => `<span class="badge green">Quran ${a.surah}:${a.ayah}</span>`).join(" ");
+        const sanadHtml = !cleanMode && h.sanad_text
+          ? `<div class="grade-reason-box"><strong>Sanad:</strong> ${escapeHtml(h.sanad_text)}</div>`
+          : "";
+        const gradeReasonHtml = h.grade_reason
+          ? `<div class="grade-reason-box"><strong>Grading Note:</strong> ${escapeHtml(h.grade_reason)}</div>`
+          : "";
+
+        const chainsHtml = (h.isnad_chains || []).map((chain, idx) => `
+          <div class="tree-chain" style="margin-bottom:${idx < h.isnad_chains.length - 1 ? "12px" : "0"};">
+            ${chain.map((r, pos) => `
+              <div class="tree-step">
+                <div class="tree-rail">
+                  <div class="tree-node-dot ${escapeHtml(r.color)}"></div>
+                  ${pos < chain.length - 1 ? `<div class="tree-line"></div>` : ""}
+                </div>
+                <div class="rawi-node ${escapeHtml(r.color)} ${r.uid === selectedRawiUid ? "active" : ""}" data-rawi-uid="${escapeHtml(r.uid)}">
+                  <div>
+                    <div class="r-name">${pos + 1}. ${escapeHtml(r.name)}</div>
+                    <div class="r-sub">${escapeHtml(r.tabaqah || "Narrator")} ${r.kunya ? `• ${escapeHtml(r.kunya)}` : ""}</div>
+                  </div>
+                  <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                    <span class="badge ${escapeHtml(r.color)}">${escapeHtml(r.reliability)}</span>
+                    <span class="badge gray">${r.hadith_count} hadith${r.hadith_count === 1 ? "" : "s"}</span>
+                  </div>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        `).join("");
+
+        return `
+          <article class="hadith-card ${escapeHtml(h.grade_color)}">
+            <div class="hadith-head">
+              <div class="hadith-meta">
+                <strong>${escapeHtml(h.book_title || "Hadith")} ${h.number ? `#${h.number}` : ""}</strong>
+                <span class="badge ${escapeHtml(h.grade_color)}">${escapeHtml(h.grade)}</span>
+                ${topicsHtml}
+                ${ayahHtml}
+              </div>
+              <span class="meta">${escapeHtml(h.uid)}</span>
+            </div>
+            ${sanadHtml}
+            ${h.arabic_text ? `<div class="matn-ar">${escapeHtml(h.arabic_text)}</div>` : ""}
+            ${h.english_text ? `<div class="matn-en">${escapeHtml(h.english_text)}</div>` : ""}
+            ${h.urdu_text ? `<div class="matn-ur">${escapeHtml(h.urdu_text)}</div>` : ""}
+            ${gradeReasonHtml}
+            ${chainsHtml ? `
+              <div class="isnad-section">
+                <div class="isnad-title">
+                  <span>Isnad Narrator Tree (click any Rawi to see grade reason &amp; linked Hadiths)</span>
+                  <span>${h.isnad_chains.length} chain${h.isnad_chains.length === 1 ? "" : "s"}</span>
+                </div>
+                ${chainsHtml}
+              </div>
+            ` : ""}
+          </article>
+        `;
+      }).join("");
+
+      wrap.querySelectorAll(".rawi-node").forEach((el) => {
+        el.addEventListener("click", () => selectRawi(el.dataset.rawiUid));
+      });
+    }
+
+    async function refreshRawis() {
+      const color = document.getElementById("rawiColorFilter").value;
+      const params = new URLSearchParams();
+      if (color) params.set("color", color);
+
+      const res = await fetch(`/api/rawis?${params.toString()}`);
+      const data = await res.json();
+      const wrap = document.getElementById("rawiDirectory");
+      if (data.error) {
+        wrap.innerHTML = `<div class="empty">${escapeHtml(data.error)}</div>`;
+        return;
+      }
+      if (!color) {
+        allRawisCache = data.rawis || [];
+      }
+      const list = data.rawis || [];
+      if (!list.length) {
+        wrap.innerHTML = `<div class="empty">No Rawis match this filter.</div>`;
+        return;
+      }
+      wrap.innerHTML = list.map((r) => `
+        <div class="list-item clickable rawi-dir-item" data-rawi-uid="${escapeHtml(r.uid)}">
+          <div>
+            <div><strong>${escapeHtml(r.name)}</strong></div>
+            <div class="meta">${escapeHtml(r.tabaqah || "Narrator")} • ${r.hadith_count} hadith${r.hadith_count === 1 ? "" : "s"}</div>
+          </div>
+          <span class="badge ${escapeHtml(r.color)}">${escapeHtml(r.reliability)}</span>
+        </div>
+      `).join("");
+
+      wrap.querySelectorAll(".rawi-dir-item").forEach((el) => {
+        el.addEventListener("click", () => selectRawi(el.dataset.rawiUid));
+      });
+    }
+
+    function selectRawi(uid) {
+      const rawi = allRawisCache.find((r) => r.uid === uid);
+      const body = document.getElementById("rawiInspectorBody");
+      if (!rawi) {
+        body.innerHTML = `<div class="empty">Narrator details not found.</div>`;
+        return;
+      }
+      const reasonText = rawi.reliability_reason
+        ? escapeHtml(rawi.reliability_reason)
+        : "No scholarly Jarh wa Ta'dil reason stored yet on this Rawi node.";
+
+      body.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:start;gap:8px;">
+          <div>
+            <strong style="font-size:1.05rem;">${escapeHtml(rawi.name)}</strong>
+            <div class="meta">${escapeHtml(rawi.tabaqah || "")} ${rawi.kunya ? `• Kunya: ${escapeHtml(rawi.kunya)}` : ""}</div>
+          </div>
+          <span class="badge ${escapeHtml(rawi.color)}">${escapeHtml(rawi.reliability)}</span>
+        </div>
+
+        <div class="reason-alert ${escapeHtml(rawi.color)}">
+          <strong style="display:block;margin-bottom:4px;">Why this Rawi is graded "${escapeHtml(rawi.reliability)}":</strong>
+          ${reasonText}
+        </div>
+
+        <div class="meta" style="margin-bottom:10px;">
+          ${rawi.father ? `Father: ${escapeHtml(rawi.father)} • ` : ""}
+          ${rawi.tribe ? `Tribe: ${escapeHtml(rawi.tribe)} • ` : ""}
+          Narrated Hadiths: <strong>${rawi.hadith_count}</strong>
+        </div>
+
+        <div class="btn-row" style="margin-bottom:12px;">
+          <button class="btn-primary btn-sm" type="button" id="filterByRawiBtn">Show Only Hadiths by This Rawi</button>
+        </div>
+
+        <div class="text-label">Linked Hadiths (${rawi.hadith_count})</div>
+        ${(rawi.hadiths || []).map((h) => `
+          <div class="list-item" style="display:block;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+              <strong>${escapeHtml(h.book_title || "Hadith")} ${h.number ? `#${h.number}` : ""}</strong>
+              <span class="badge">${escapeHtml(h.grade || "Ungraded")}</span>
+            </div>
+            <div class="meta" style="margin-top:4px;">${escapeHtml(h.preview || h.uid)}</div>
+          </div>
+        `).join("")}
+      `;
+
+      document.getElementById("filterByRawiBtn").addEventListener("click", () => {
+        selectedRawiUid = rawi.uid;
+        document.getElementById("activeFilterText").textContent = `Showing Hadiths narrated by: ${rawi.name} (${rawi.hadith_count})`;
+        document.getElementById("activeFilterBar").classList.remove("hidden");
+        refreshHadiths();
+      });
+    }
+
+    async function refreshExplorer() {
+      await refreshRawis();
+      await refreshHadiths();
+    }
+
+    // ---- BOOK UPLOAD & OCR ----
+    const dropzone = document.getElementById("dropzone");
+    const pdfInput = document.getElementById("pdfInput");
+    const fileChosen = document.getElementById("fileChosen");
+    const uploadNotice = document.getElementById("uploadNotice");
+    let selectedFile = null;
+    let pollTimer = null;
+
+    dropzone.addEventListener("click", () => pdfInput.click());
+    dropzone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropzone.classList.add("dragover");
+    });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      if (e.dataTransfer.files.length > 0) setSelectedFile(e.dataTransfer.files[0]);
+    });
+    pdfInput.addEventListener("change", () => {
+      if (pdfInput.files.length > 0) setSelectedFile(pdfInput.files[0]);
+    });
+
+    function setSelectedFile(file) {
+      selectedFile = file;
+      const mb = (file.size / (1024 * 1024)).toFixed(2);
+      fileChosen.textContent = `${file.name} (${mb} MB)`;
+      if (!document.getElementById("bookTitle").value.trim()) {
+        document.getElementById("bookTitle").value = file.name.replace(/\.pdf$/i, "");
+      }
+    }
+
+    async function submitUpload(processNow) {
+      if (!selectedFile) {
+        uploadNotice.textContent = "Please select a PDF file first.";
+        return;
+      }
+      uploadNotice.textContent = processNow ? "Uploading and starting pipeline..." : "Uploading PDF...";
+      const fd = new FormData();
+      fd.append("file", selectedFile);
+      fd.append("title", document.getElementById("bookTitle").value.trim());
+      fd.append("author", document.getElementById("bookAuthor").value.trim());
+      fd.append("ocr_lang", document.getElementById("ocrLang").value);
+      fd.append("targets", document.getElementById("targets").value);
+      fd.append("pages", document.getElementById("pagesSpec").value.trim() || "all");
+      fd.append("dpi", document.getElementById("dpiInput").value || "300");
+      fd.append("use_embedded", document.getElementById("useEmbedded").checked ? "true" : "false");
+      fd.append("process_now", processNow ? "true" : "false");
+
+      try {
+        const res = await fetch("/api/upload", { method: "POST", body: fd });
+        const data = await res.json();
+        if (!res.ok) {
+          uploadNotice.textContent = `Error: ${data.error || res.statusText}`;
+          return;
+        }
+        uploadNotice.textContent = processNow
+          ? `Uploaded ${data.file_name}. Job ${data.job.job_id} started.`
+          : `Saved ${data.file_name} to raw_pdfs.`;
+        await refreshAll();
+        ensurePolling();
+      } catch (err) {
+        uploadNotice.textContent = `Upload failed: ${err}`;
+      }
+    }
+
+    document.getElementById("uploadForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      submitUpload(true);
+    });
+    document.getElementById("uploadOnlyBtn").addEventListener("click", () => submitUpload(false));
+
+    async function processExistingPdf(fileName) {
+      uploadNotice.textContent = `Starting processing for ${fileName}...`;
+      const payload = {
+        file_name: fileName,
+        title: document.getElementById("bookTitle").value.trim() || fileName.replace(/\.pdf$/i, ""),
+        author: document.getElementById("bookAuthor").value.trim(),
+        ocr_lang: document.getElementById("ocrLang").value,
+        targets: document.getElementById("targets").value,
+        pages: document.getElementById("pagesSpec").value.trim() || "all",
+        dpi: Number(document.getElementById("dpiInput").value || 300),
+        use_embedded: document.getElementById("useEmbedded").checked
+      };
+      const res = await fetch("/api/process", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        uploadNotice.textContent = `Error: ${data.error || res.statusText}`;
+        return;
+      }
+      uploadNotice.textContent = `Queued ${fileName} (Job ${data.job.job_id}).`;
+      await refreshJobs();
+      ensurePolling();
+    }
+
+    async function refreshStatus() {
+      const res = await fetch("/api/status");
+      const data = await res.json();
+
+      const gpuDot = document.getElementById("gpuDot");
+      const gpuLabel = document.getElementById("gpuLabel");
+      if (data.gpu.cuda) {
+        gpuDot.className = "dot ok";
+        gpuLabel.textContent = `CUDA: ${data.gpu.name}`;
+      } else {
+        gpuDot.className = "dot err";
+        gpuLabel.textContent = "CPU only";
+      }
+
+      const tessDot = document.getElementById("tessDot");
+      const tessLabel = document.getElementById("tessLabel");
+      tessDot.className = data.tesseract.exists ? "dot ok" : "dot err";
+      tessLabel.textContent = data.tesseract.exists ? "Tesseract Ready" : "Tesseract Missing";
+
+      const neoDot = document.getElementById("neoDot");
+      const neoLabel = document.getElementById("neoLabel");
+      const labelSummary = document.getElementById("labelSummary");
+      if (data.neo4j.connected) {
+        neoDot.className = "dot ok";
+        neoLabel.textContent = "Neo4j Connected";
+        const pairs = Object.entries(data.neo4j.labels || {}).map(([k, v]) => `${k}: ${v}`);
+        labelSummary.textContent = pairs.length ? pairs.join(" | ") : "Empty graph";
+      } else {
+        neoDot.className = "dot err";
+        neoLabel.textContent = "Neo4j Offline";
+        labelSummary.textContent = data.neo4j.error || "Disconnected";
+      }
+
+      const rawWrap = document.getElementById("rawPdfsList");
+      if (!data.raw_pdfs.length) {
+        rawWrap.innerHTML = `<div class="empty">No PDFs in D:\\HadithGraph\\raw_pdfs yet.</div>`;
+      } else {
+        rawWrap.innerHTML = data.raw_pdfs.map((p) => `
+          <div class="list-item">
+            <div>
+              <div><strong>${escapeHtml(p.file_name)}</strong></div>
+              <div class="meta">${p.pages ?? "?"} pages • ${p.size_mb} MB</div>
+            </div>
+            <button class="btn-secondary btn-sm process-existing-btn" type="button" data-filename="${escapeHtml(p.file_name)}">
+              Process &amp; Save
+            </button>
+          </div>
+        `).join("");
+        rawWrap.querySelectorAll(".process-existing-btn").forEach((btn) => {
+          btn.addEventListener("click", () => processExistingPdf(btn.dataset.filename));
+        });
+      }
+    }
+
+    async function refreshJobs() {
+      const res = await fetch("/api/jobs");
+      const data = await res.json();
+      const wrap = document.getElementById("jobsList");
+      if (!data.jobs.length) {
+        wrap.innerHTML = `<div class="empty">No active jobs yet.</div>`;
+        return false;
+      }
+      let hasActive = false;
+      wrap.innerHTML = data.jobs.map((j) => {
+        if (j.status === "queued" || j.status === "running") hasActive = true;
+        const pct = j.total > 0 ? Math.min(100, Math.round((j.current / j.total) * 100)) : 0;
+        const badgeCls = j.status === "completed" ? "badge ok" : (j.status === "failed" ? "badge err" : "badge");
+        return `
+          <div class="list-item" style="display:block;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <strong>${escapeHtml(j.label)}</strong>
+              <span class="${badgeCls}">${escapeHtml(j.status)} (${escapeHtml(j.stage)})</span>
+            </div>
+            <div class="meta" style="margin-top:4px;">${escapeHtml(j.message)}</div>
+            <div class="progress-wrap"><div class="progress-bar" style="width:${pct}%"></div></div>
+          </div>
+        `;
+      }).join("");
+      return hasActive;
+    }
+
+    async function refreshBooks() {
+      const res = await fetch("/api/books");
+      const data = await res.json();
+      const wrap = document.getElementById("booksTableWrap");
+      if (data.error) {
+        wrap.innerHTML = `<div class="empty">Neo4j error: ${escapeHtml(data.error)}</div>`;
+        return;
+      }
+      if (!data.books.length) {
+        wrap.innerHTML = `<div class="empty">No :Book nodes found in Neo4j yet.</div>`;
+        return;
+      }
+      wrap.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>Book Title</th>
+              <th>Author</th>
+              <th>OCR Lang</th>
+              <th>BookPage Nodes</th>
+              <th>Hadith Nodes</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${data.books.map((b) => `
+              <tr>
+                <td><strong>${escapeHtml(b.title)}</strong></td>
+                <td>${escapeHtml(b.author || "—")}</td>
+                <td>${escapeHtml(b.ocr_language || "—")}</td>
+                <td>${b.page_nodes ?? 0} ${b.total_pages ? `/ ${b.total_pages}` : ""}</td>
+                <td>${b.hadith_nodes ?? 0}</td>
+                <td>
+                  <button class="btn-secondary btn-sm inspect-book-btn" type="button" data-title="${escapeHtml(b.title)}">
+                    View Pages
+                  </button>
+                </td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `;
+      wrap.querySelectorAll(".inspect-book-btn").forEach((btn) => {
+        btn.addEventListener("click", () => inspectBook(btn.dataset.title));
+      });
+    }
+
+    async function inspectBook(title) {
+      const card = document.getElementById("inspectorCard");
+      const titleEl = document.getElementById("inspectorTitle");
+      const bodyEl = document.getElementById("inspectorBody");
+      card.classList.remove("hidden");
+      titleEl.textContent = `Book Inspector — ${title}`;
+      bodyEl.innerHTML = `<div class="empty">Loading pages from Neo4j...</div>`;
+
+      const res = await fetch(`/api/book-pages?title=${encodeURIComponent(title)}`);
+      const data = await res.json();
+      if (!res.ok) {
+        bodyEl.innerHTML = `<div class="empty">Error: ${escapeHtml(data.error)}</div>`;
+        return;
+      }
+      if (!data.pages.length) {
+        bodyEl.innerHTML = `<div class="empty">No :BookPage nodes attached to this book yet (e.g. only :Hadith nodes exist).</div>`;
+        return;
+      }
+      bodyEl.innerHTML = data.pages.map((p) => `
+        <div class="page-card">
+          <div style="display:flex;justify-content:space-between;margin-bottom:10px;">
+            <strong>Page ${p.page_number}</strong>
+            <span class="badge">${escapeHtml(p.ocr_method || "ocr")} • ${p.char_count ?? 0} chars</span>
+          </div>
+          <div class="page-grid">
+            <div>
+              ${p.image_url
+                ? `<img class="page-thumb" src="${escapeHtml(p.image_url)}" alt="Page ${p.page_number}" />`
+                : `<div class="empty">No rendered image</div>`}
+            </div>
+            <div>
+              <div class="text-label">Extracted Text (Original)</div>
+              <div class="text-block" dir="auto">${escapeHtml(p.original_text || "(empty)")}</div>
+              ${p.english_text ? `<div class="text-label">English Translation</div><div class="text-block">${escapeHtml(p.english_text)}</div>` : ""}
+              ${p.urdu_text ? `<div class="text-label">Urdu Translation</div><div class="text-block" dir="rtl">${escapeHtml(p.urdu_text)}</div>` : ""}
+            </div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function closeInspector() {
+      document.getElementById("inspectorCard").classList.add("hidden");
+    }
+
+    function ensurePolling() {
+      if (pollTimer) return;
+      pollTimer = setInterval(async () => {
+        const active = await refreshJobs();
+        if (!active) {
+          clearInterval(pollTimer);
+          pollTimer = null;
+          await refreshAll();
+        }
+      }, 1500);
+    }
+
+    async function refreshAll() {
+      await Promise.all([refreshStatus(), refreshJobs(), refreshBooks(), refreshExplorer()]);
+    }
+
+    refreshAll();
+  </script>
+</body>
+</html>
