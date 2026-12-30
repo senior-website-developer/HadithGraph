@@ -1,0 +1,4 @@
+﻿hadith/
+*.json
+__pycache__/
+.env
